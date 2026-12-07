@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, RefreshCw, WalletCards } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { loyaltySnapshot, type LoyaltySnapshot } from "@/lib/integrations/church-square-loyalty";
+import { loyaltySnapshot, type LoyaltySnapshot, type WelcomeCoffeeAction } from "@/lib/integrations/church-square-loyalty";
 
 const statusCopy: Record<LoyaltySnapshot["status"], { label: string; detail: string }> = {
   active: { label: "Square program active", detail: "Points and rewards below are read directly from Square." },
@@ -28,7 +28,10 @@ export function ChurchLoyaltyWorkspace() {
   const [page, setPage] = useState(0);
   const inFlight = useRef(false);
 
-  async function load(input: { phone?: string; cursor?: string }, nextPage: number, nextHistory: (string | undefined)[]) {
+  async function load(
+    input: { phone?: string; cursor?: string; welcomeCoffeeAction?: WelcomeCoffeeAction },
+    nextPage: number, nextHistory: (string | undefined)[],
+  ) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -54,6 +57,10 @@ export function ChurchLoyaltyWorkspace() {
     } catch (cause) {
       setError(cause instanceof Error && cause.name !== "TimeoutError" ? cause.message : "Square took too long to respond. Please try again.");
     } finally { inFlight.current = false; setBusy(false); }
+  }
+
+  function changeWelcomeCoffee(accountId: string, action: WelcomeCoffeeAction["action"], reservationId: string) {
+    if (queryPhone) void load({ phone: queryPhone, welcomeCoffeeAction: { accountId, action, reservationId } }, 0, [undefined]);
   }
 
   function search(event: FormEvent<HTMLFormElement>) {
@@ -128,6 +135,23 @@ export function ChurchLoyaltyWorkspace() {
         </div>}
         {snapshot?.program?.sharedAcrossLocations && <p className="mt-3 text-sm text-[var(--ink-soft)]">This Square program is shared across locations. These accounts are program members; they are not a count of Church Street visits.</p>}
         {ready && <>
+          {queryPhone && snapshot.members.map(({ id, welcomeCoffee }) => welcomeCoffee && welcomeCoffee.status !== "unissued" && (
+            <section key={id} aria-label="Welcome coffee" className="mt-5 space-y-2 border-l-2 border-[var(--primary)] pl-4">
+              <h3 className="font-semibold">Welcome coffee</h3>
+              {welcomeCoffee.status === "available" && <>
+                <p className="text-sm">One free coffee of the guest’s choice, any size. Verify this is a return visit before reserving it.</p>
+                <Button size="sm" onClick={() => changeWelcomeCoffee(id, "reserve", crypto.randomUUID())}>Reserve coffee</Button>
+              </>}
+              {welcomeCoffee.status === "reserved" && (welcomeCoffee.reservationId ? <>
+                <p className="text-sm">Comp the selected coffee in Square, including any size charge, then mark it served.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => changeWelcomeCoffee(id, "complete", welcomeCoffee.reservationId!)}>Mark served</Button>
+                  <Button size="sm" variant="secondary" onClick={() => changeWelcomeCoffee(id, "release", welcomeCoffee.reservationId!)}>Release reservation</Button>
+                </div>
+              </> : <p className="text-sm">The coffee is reserved at another checkout.</p>)}
+              {welcomeCoffee.status === "redeemed" && <p className="text-sm">Welcome coffee already redeemed.</p>}
+            </section>
+          ))}
           {!snapshot.profilesComplete && <p role="status" className="mt-3 text-sm text-[var(--ink-soft)]">Some customer profiles could not be read. Names and birthdays may be unavailable; point balances are from Square.</p>}
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[620px] text-left text-sm">

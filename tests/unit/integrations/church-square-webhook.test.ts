@@ -47,6 +47,42 @@ afterEach(() => {
 });
 
 describe("signed Church Street Square webhooks", () => {
+  function welcomeEnrollment(programId = "program-1", enrolledAt = createdAt) {
+    const account = {
+      id: "account-1", program_id: programId, customer_id: "customer-1", enrolled_at: enrolledAt,
+      mapping: { phone_number: "+12125550100" },
+    };
+    const envelope = event("loyalty.account.created", { loyalty_account: account }, account.id);
+    return { ...envelope, data: { ...envelope.data, type: "loyalty_account" } };
+  }
+
+  it("issues welcome coffee from an eligible enrollment without persisting phone data", async () => {
+    vi.stubEnv("SQUARE_CHURCH_WELCOME_COFFEE_PROGRAM_ID", "program-1");
+    vi.stubEnv("LE_YARD_CHURCH_WELCOME_COFFEE_START_AT", "2026-11-14T00:00:00Z");
+    expect((await POST(request(welcomeEnrollment()))).status).toBe(204);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("service_issue_church_welcome_coffee", {
+      p_account_id: "account-1", p_customer_id: "customer-1", p_enrolled_at: createdAt,
+    });
+    expect(schedule).not.toHaveBeenCalled();
+  });
+
+  it("ignores enrollments when disabled, outside the program, from another merchant or before launch", async () => {
+    expect((await POST(request(welcomeEnrollment()))).status).toBe(204);
+    vi.stubEnv("SQUARE_CHURCH_WELCOME_COFFEE_PROGRAM_ID", "program-1");
+    vi.stubEnv("LE_YARD_CHURCH_WELCOME_COFFEE_START_AT", "2026-11-14T00:00:00Z");
+    expect((await POST(request(welcomeEnrollment("foreign-program")))).status).toBe(204);
+    expect((await POST(request({ ...welcomeEnrollment(), merchant_id: "foreign-merchant" }))).status).toBe(204);
+    expect((await POST(request(welcomeEnrollment("program-1", "2026-11-13T23:59:59Z")))).status).toBe(204);
+    expect(mockAdmin).not.toHaveBeenCalled();
+  });
+
+  it("lets Square retry if the welcome voucher was not recorded", async () => {
+    vi.stubEnv("SQUARE_CHURCH_WELCOME_COFFEE_PROGRAM_ID", "program-1");
+    vi.stubEnv("LE_YARD_CHURCH_WELCOME_COFFEE_START_AT", "2026-11-14T00:00:00Z");
+    result.mockResolvedValueOnce({ error: new Error("database unavailable") });
+    expect((await POST(request(welcomeEnrollment()))).status).toBe(503);
+  });
+
   it("rejects wrong notification URL or changed original bytes before touching the database", async () => {
     const body = JSON.stringify(event("payment.updated", { payment: { id: "resource-1", location_id: location } }));
     expect((await POST(request(body, body, "https://host.leyardny.com/api/integrations/square/webhook"))).status).toBe(401);

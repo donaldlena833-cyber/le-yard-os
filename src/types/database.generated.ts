@@ -12340,10 +12340,28 @@ export type Database = {
         }
         Returns: Json
       };
+      "service_issue_church_welcome_coffee": {
+        Args: {
+          "p_account_id": string | null
+          "p_customer_id": string | null
+          "p_enrolled_at": string | null
+        }
+        Returns: undefined
+      };
       "service_list_church_square_stock_mappings": {
         Args: {
           "p_merchant_id": string | null
           "p_square_location_id": string | null
+        }
+        Returns: Json
+      };
+      "service_manage_church_welcome_coffee": {
+        Args: {
+          "p_actor_id": string | null
+          "p_location_id": string | null
+          "p_account_id": string | null
+          "p_action": string | null
+          "p_reservation_id"?: string | null
         }
         Returns: Json
       };
@@ -13406,7 +13424,9 @@ export const DatabaseObjectNames = {
       "service_ingest_pos_time_entry",
       "service_ingest_square_production_source_window",
       "service_ingest_square_source_window",
+      "service_issue_church_welcome_coffee",
       "service_list_church_square_stock_mappings",
+      "service_manage_church_welcome_coffee",
       "service_mark_church_square_count_dispatched",
       "service_merge_guests",
       "service_modify_public_reservation",

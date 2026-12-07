@@ -1,6 +1,6 @@
 export const EXPECTED_SCHEMA_CONTRACT = {
   contractVersion: "runtime-schema-v2",
-  migrationHead: "20261124055503",
+  migrationHead: "20261207033306",
 } as const;
 
 export type RuntimeSchemaContract = {

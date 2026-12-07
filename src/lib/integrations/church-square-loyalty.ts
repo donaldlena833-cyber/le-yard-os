@@ -1,10 +1,23 @@
 import { z } from "zod";
 
 export const loyaltyPageSize = 20;
+const welcomeCoffeeAction = z.strictObject({
+  accountId: z.string().regex(/^[A-Za-z0-9_:-]{1,192}$/),
+  action: z.enum(["reserve", "complete", "release"]),
+  reservationId: z.uuid(),
+});
+export type WelcomeCoffeeAction = z.infer<typeof welcomeCoffeeAction>;
+
+export const welcomeCoffeeOffer = z.object({
+  status: z.enum(["unissued", "available", "reserved", "redeemed"]),
+  reservationId: z.uuid().nullable().optional(),
+});
+
 export const loyaltyRequest = z.strictObject({
   phone: z.string().regex(/^\+[1-9]\d{7,14}$/).optional(),
   cursor: z.string().min(1).max(2048).optional(),
-});
+  welcomeCoffeeAction: welcomeCoffeeAction.optional(),
+}).refine(value => !value.welcomeCoffeeAction || Boolean(value.phone && !value.cursor));
 
 export const loyaltySnapshot = z.object({
   checkedAt: z.iso.datetime(),
@@ -24,6 +37,7 @@ export const loyaltySnapshot = z.object({
     enrolledAt: z.string().nullable(),
     profileAvailable: z.boolean(),
     nextReward: z.object({ name: z.string(), pointsRemaining: z.number().int().safe().nonnegative() }).nullable(),
+    welcomeCoffee: welcomeCoffeeOffer.optional(),
   })).max(loyaltyPageSize),
   cursor: z.string().nullable(),
   profilesComplete: z.boolean(),
