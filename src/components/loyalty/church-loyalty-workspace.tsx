@@ -139,11 +139,11 @@ export function ChurchLoyaltyWorkspace() {
             <section key={id} aria-label="Welcome coffee" className="mt-5 space-y-2 border-l-2 border-[var(--primary)] pl-4">
               <h3 className="font-semibold">Welcome coffee</h3>
               {welcomeCoffee.status === "available" && <>
-                <p className="text-sm">One free Drip Coffee. Verify this is a return visit before reserving it.</p>
+                <p className="text-sm">One free coffee of the guest’s choice, any size. Verify this is a return visit before reserving it.</p>
                 <Button size="sm" onClick={() => changeWelcomeCoffee(id, "reserve", crypto.randomUUID())}>Reserve coffee</Button>
               </>}
               {welcomeCoffee.status === "reserved" && (welcomeCoffee.reservationId ? <>
-                <p className="text-sm">Apply the Drip Coffee comp in Square, then mark the coffee served.</p>
+                <p className="text-sm">Comp the selected coffee in Square, including any size charge, then mark it served.</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => changeWelcomeCoffee(id, "complete", welcomeCoffee.reservationId!)}>Mark served</Button>
                   <Button size="sm" variant="secondary" onClick={() => changeWelcomeCoffee(id, "release", welcomeCoffee.reservationId!)}>Release reservation</Button>

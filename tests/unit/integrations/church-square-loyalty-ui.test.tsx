@@ -37,4 +37,28 @@ describe("Loyalty workspace", () => {
     await waitFor(() => expect(screen.queryByText("Emma Test")).toBeNull());
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("Your access changed"));
   });
+
+  it("offers any coffee and size and includes the size charge when redeeming", async () => {
+    const snapshot = emptyLoyaltySnapshot("active");
+    snapshot.members = [{
+      id: "member", name: "Emma Test", phoneSuffix: "0100", points: 5, lifetimePoints: 5,
+      birthday: null, enrolledAt: "2026-11-20T14:00:00Z", profileAvailable: true, nextReward: null,
+      welcomeCoffee: { status: "available" },
+    }];
+    const reserved: typeof snapshot = {
+      ...snapshot,
+      members: [{
+        ...snapshot.members[0],
+        welcomeCoffee: { status: "reserved", reservationId: "2ebcca11-d47e-46fa-8f87-1643908eed11" },
+      }],
+    };
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json(snapshot)).mockResolvedValueOnce(Response.json(reserved));
+    vi.stubGlobal("fetch", fetch);
+    render(<ChurchLoyaltyWorkspace />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Member phone" }), { target: { value: "+12125550100" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find member" }));
+    expect(await screen.findByText(/coffee of the guest’s choice, any size/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reserve coffee" }));
+    expect(await screen.findByText(/including any size charge/)).toBeTruthy();
+  });
 });
