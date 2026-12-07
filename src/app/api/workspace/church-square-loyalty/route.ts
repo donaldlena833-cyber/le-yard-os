@@ -4,6 +4,7 @@ import { appSurface } from "@/lib/app-surface";
 import { verifyChurchLoyaltyScope } from "@/data/read-models/church-square-loyalty.server";
 import { loyaltyRequest } from "@/lib/integrations/church-square-loyalty";
 import { readChurchSquareLoyalty } from "@/lib/integrations/church-square-loyalty.server";
+import { churchWelcomeCoffeeConfiguration, manageChurchWelcomeCoffee } from "@/lib/integrations/church-welcome-coffee.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,19 @@ export async function POST(request: Request) {
     } finally { reader.releaseLock(); }
     const input = loyaltyRequest.parse(JSON.parse(Buffer.concat(chunks, length).toString("utf8")));
     const result = await readChurchSquareLoyalty(input);
+    const settings = churchWelcomeCoffeeConfiguration();
+    const [member] = input.phone && result.status === "active" &&
+      !result.program?.sharedAcrossLocations ? result.members : [];
+    if (input.welcomeCoffeeAction && (!settings || member?.id !== input.welcomeCoffeeAction.accountId ||
+      result.members.length !== 1)) return respond(409, { status: "changed" });
+    if (settings && member && result.members.length === 1) {
+      try {
+        member.welcomeCoffee = await manageChurchWelcomeCoffee(session.context, member.id, input.welcomeCoffeeAction);
+      } catch (error) {
+        if (input.welcomeCoffeeAction) throw error;
+        // Square member and point lookups remain available during a voucher outage.
+      }
+    }
     return respond(result.status === "unavailable" ? 503 : 200, result);
   } catch (error) {
     return respond(error instanceof SyntaxError || error instanceof z.ZodError ? 400 : 503,

@@ -21,3 +21,11 @@ Operations `/loyalty` reads the existing Church Street Square connection. The na
 5. Optional birthday collection and marketing require their own explicit customer flow and channel permissions. Existing birthdays can be viewed in Operations; this release does not initiate a birthday campaign.
 
 References: [Square enrollment](https://squareup.com/help/us/en/article/6469-enroll-to-square-loyalty-using-square-point-of-sale), [Loyalty API](https://developer.squareup.com/docs/loyalty-api/overview), [loyalty account search](https://developer.squareup.com/reference/square/loyalty-api/search-loyalty-accounts), [bulk customer retrieval](https://developer.squareup.com/reference/square/customers-api/bulk-retrieve-customers).
+
+## Welcome coffee
+
+The signed Square enrollment event issues one Drip Coffee voucher per Square member and customer after the configured start instant. The event's phone number is discarded. The voucher is separate from Square points and appears in Operations after an exact member phone lookup. The post-payment Wallet invitation is provided by Square.
+
+On the customer's return, an owner or admin reserves the voucher in Operations, comps one Drip Coffee in Square and marks it served. Release the reservation only if the comp was not applied. Once served, the voucher cannot be used again.
+
+After the coordinated Operations release and migration, set the Square program ID and UTC launch instant in Operations production. Add `loyalty.account.created` to the existing signed subscription. Verify using a new member, retry the enrollment event, then confirm a return redemption and a duplicate attempt before advertising the offer. The test should use an eligible iPhone with no existing Le Yard membership or pass to verify the Wallet prompt independently.

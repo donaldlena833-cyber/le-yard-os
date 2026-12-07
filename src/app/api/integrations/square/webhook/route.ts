@@ -3,6 +3,7 @@ import { z } from "zod";
 import { churchSquareWebhookConfiguration, churchSquareWebhookUrl, prepareChurchSquareWebhook } from "@/lib/integrations/church-square-webhook.server";
 import { processChurchSquareReceipts } from "@/lib/integrations/church-square-event-worker.server";
 import { processChurchSquareStockPush } from "@/lib/integrations/church-square-stock-push.server";
+import { issueChurchWelcomeCoffee } from "@/lib/integrations/church-welcome-coffee.server";
 import { verifySquareWebhookSignature } from "@/lib/integrations/square-read.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -56,7 +57,13 @@ export async function POST(request: Request) {
       notificationUrl: churchSquareWebhookUrl,
     })) return respond(401);
 
-    const receipt = prepareChurchSquareWebhook(JSON.parse(rawBody.toString("utf8")), config);
+    const payload = JSON.parse(rawBody.toString("utf8"));
+    if (payload?.type === "loyalty.account.created") {
+      await issueChurchWelcomeCoffee(payload, config);
+      return respond(204);
+    }
+
+    const receipt = prepareChurchSquareWebhook(payload, config);
     if (receipt === "ignore") return respond(204);
 
     const { error } = await createAdminClient().rpc("service_record_church_square_webhook", {
